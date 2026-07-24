@@ -3,6 +3,10 @@ import '../../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
+import '../../features/document_review/data/datasources/document_review_remote_datasource.dart';
+import '../../features/document_review/data/repositories/document_review_repository_impl.dart';
+import '../../features/document_review/domain/repositories/document_review_repository.dart';
+import '../../features/document_review/presentation/cubit/document_review_cubit.dart';
 import '../../features/gift_card/data/datasources/gift_card_remote_datasource.dart';
 import '../../features/gift_card/data/repositories/gift_card_repository_impl.dart';
 import '../../features/gift_card/domain/repositories/gift_card_repository.dart';
@@ -44,4 +48,11 @@ Future<void> init() async {
   sl.registerLazySingleton<WalletRemoteDataSource>(() => WalletRemoteDataSource());
   sl.registerLazySingleton<WalletRepository>(() => WalletRepositoryImpl(sl()));
   sl.registerFactory<WalletCubit>(() => WalletCubit(sl()));
+
+  // Document Review
+  sl.registerLazySingleton<DocumentReviewRemoteDataSource>(
+      () => DocumentReviewRemoteDataSource());
+  sl.registerLazySingleton<DocumentReviewRepository>(
+      () => DocumentReviewRepositoryImpl(sl()));
+  sl.registerFactory<DocumentReviewCubit>(() => DocumentReviewCubit(sl()));
 }

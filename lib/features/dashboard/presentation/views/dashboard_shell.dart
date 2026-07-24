@@ -5,6 +5,7 @@ import '../../../../core/di/injection_container.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../../../core/utils/responsive_widget.dart';
+import '../../../../features/document_review/presentation/cubit/document_review_cubit.dart';
 import '../../../../features/gift_card/presentation/cubit/gift_card_cubit.dart';
 import '../../../../features/wallet/presentation/cubit/wallet_cubit.dart';
 import 'desktop/dashboard_shell_desktop.dart';
@@ -38,6 +39,9 @@ class _DashboardShellState extends State<DashboardShell> {
     if (location == RouteNames.wallet) return 'Wallet Management';
     if (location == RouteNames.createAdmin) return 'Create Admin';
     if (location == RouteNames.createDriver) return 'Register Driver';
+    if (location.startsWith('/dashboard/document-review')) {
+      return 'Document Review';
+    }
     if (location == RouteNames.profile) return 'My Profile';
     return 'Dashboard';
   }
@@ -51,6 +55,8 @@ class _DashboardShellState extends State<DashboardShell> {
       providers: [
         BlocProvider<GiftCardCubit>(create: (_) => sl<GiftCardCubit>()),
         BlocProvider<WalletCubit>(create: (_) => sl<WalletCubit>()),
+        BlocProvider<DocumentReviewCubit>(
+            create: (_) => sl<DocumentReviewCubit>()),
       ],
       child: ResponsiveWidget(
         mobile: DashboardShellMobile(

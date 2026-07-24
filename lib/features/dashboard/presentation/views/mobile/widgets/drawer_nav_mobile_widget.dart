@@ -114,6 +114,12 @@ class DrawerNavMobile extends StatelessWidget {
               route: RouteNames.createDriver,
               isActive: currentLocation == RouteNames.createDriver,
             ),
+            _DrawerNavItem(
+              icon: Icons.fact_check_outlined,
+              label: 'Document Review',
+              route: RouteNames.documentReview,
+              isActive: currentLocation.startsWith('/dashboard/document-review'),
+            ),
 
             const Spacer(),
 

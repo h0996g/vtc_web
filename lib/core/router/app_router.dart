@@ -8,6 +8,8 @@ import '../../features/auth/presentation/cubit/driver_cubit.dart';
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../di/injection_container.dart';
 import '../../features/dashboard/presentation/views/dashboard_shell.dart';
+import '../../features/document_review/presentation/views/document_review_detail_page.dart';
+import '../../features/document_review/presentation/views/document_review_list_page.dart';
 import '../../features/gift_card/presentation/views/create_gift_card_page.dart';
 import '../../features/gift_card/presentation/views/gift_card_list_page.dart';
 import '../../features/profile/presentation/cubit/profile_cubit.dart';
@@ -62,6 +64,19 @@ class AppRouter {
               child: BlocProvider(
                 create: (_) => DriverCubit(sl<AuthRemoteDataSource>()),
                 child: const RegisterDriverPage(),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: RouteNames.documentReview,
+            pageBuilder: (context, state) =>
+                const NoTransitionPage(child: DocumentReviewListPage()),
+          ),
+          GoRoute(
+            path: '${RouteNames.documentReview}/:id',
+            pageBuilder: (context, state) => NoTransitionPage(
+              child: DocumentReviewDetailPage(
+                id: state.pathParameters['id']!,
               ),
             ),
           ),

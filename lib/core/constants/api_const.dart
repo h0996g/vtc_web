@@ -21,4 +21,10 @@ class ApiConst {
   // Profile
   static String profile = '/api/v1/admin/profile';
   static String profilePhoto = '/api/v1/admin/photo';
+
+  // Document Review (admin)
+  static const String documentsAdmin = '/api/v1/docs/admin';
+  static String documentsAdminByUser(String userId) =>
+      '/api/v1/docs/admin/$userId';
+  static String documentReview(String id) => '/api/v1/docs/admin/$id/review';
 }

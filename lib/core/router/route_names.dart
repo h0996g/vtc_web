@@ -6,6 +6,9 @@ class RouteNames {
   static const String wallet = '/dashboard/wallet';
   static const String createAdmin = '/dashboard/admins/new';
   static const String createDriver = '/dashboard/drivers/new';
+  static const String documentReview = '/dashboard/document-review';
+  static String documentReviewDetail(String id) =>
+      '/dashboard/document-review/$id';
   static const String profile = '/dashboard/profile';
   static const String changePassword = '/dashboard/change-password';
 }

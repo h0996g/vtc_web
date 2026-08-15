@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/responsive_widget.dart';
+import '../../../../../core/widgets/copyable_code_text.dart';
 import '../../../../../core/widgets/status_badge.dart';
 import '../../../domain/entities/gift_card_entity.dart';
 import 'gift_card_table_mobile_widget.dart';
@@ -49,8 +50,8 @@ class GiftCardTable extends StatelessWidget {
             return DataRow(
               cells: [
                 DataCell(
-                  Text(
-                    card.code,
+                  CopyableCodeText(
+                    text: card.code,
                     style: const TextStyle(
                       fontFamily: 'monospace',
                       fontWeight: FontWeight.w600,

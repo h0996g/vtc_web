@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../core/widgets/copyable_code_text.dart';
 import '../../../../../core/widgets/status_badge.dart';
 import '../../../domain/entities/gift_card_entity.dart';
 
@@ -38,8 +39,8 @@ class _GiftCardCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                card.code,
+              CopyableCodeText(
+                text: card.code,
                 style: const TextStyle(
                   fontFamily: 'monospace',
                   fontWeight: FontWeight.w700,

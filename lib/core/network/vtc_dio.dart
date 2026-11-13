@@ -16,11 +16,20 @@ class VtcDio {
           'Content-Type': 'application/json',
           if (token != null) 'Authorization': 'Bearer $token',
         },
-        validateStatus: (status) {
-          if (status == 401 || status == 403) {
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 300,
+      ),
+    );
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        // Auth failures are unrecoverable client-side: drop the stored
+        // tokens so the router redirect forces a re-login.
+        onError: (error, handler) {
+          final statusCode = error.response?.statusCode;
+          if (statusCode == 401 || statusCode == 403) {
             SecureStorageService.clearAll();
           }
-          return status != null && status < 500;
+          return handler.next(error);
         },
       ),
     );

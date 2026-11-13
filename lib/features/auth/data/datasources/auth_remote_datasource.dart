@@ -58,7 +58,7 @@ class AuthRemoteDataSource {
     required String newPassword,
     required String confirmPassword,
   }) async {
-    final response = await VtcDio.post(
+    await VtcDio.post(
       path: ApiConst.changePassword,
       data: {
         'oldPassword': oldPassword,
@@ -66,13 +66,6 @@ class AuthRemoteDataSource {
         'confirmPassword': confirmPassword,
       },
     );
-    if (response.statusCode != 200) {
-      final data = response.data;
-      final message = (data is Map && data['message'] != null)
-          ? data['message'].toString()
-          : 'Failed to change password';
-      throw Exception(message);
-    }
   }
 
   Future<Map<String, dynamic>> registerAdmin({

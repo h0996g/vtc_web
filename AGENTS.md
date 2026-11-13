@@ -33,7 +33,7 @@ are no real unit/widget tests.
 Netlify build is defined in `netlify.toml`: it clones Flutter stable into the build dir
 (idempotent guard `if [ ! -d flutter ]`), runs `flutter build web`, and publishes `build/web`.
 Pushes to the `deploy` branch trigger auto-deploy. The app talks to the production API at
-`https://vtc-sahra.onrender.com` (see gotchas — this URL is hardcoded).
+`https://vtc-api.houssameddine.dev` (Azure; see gotchas — this URL is hardcoded).
 
 ## Architecture & layer rules
 
@@ -98,8 +98,9 @@ Rules for new code:
 
 - **Hardcoded API base URL.** `ApiConst.baseUrl` in `core/constants/api_const.dart` is a mutable
   static string with no env / flavor / `--dart-define` system. Switching environments means editing
-  the source (the localhost alternative is left as a comment). **Never leave a localhost URL on the
-  active line when committing.**
+  the source (the localhost and pre-Azure Render alternatives are left as comments). Use the bare
+  host, since every `ApiConst` path already starts with `/api/v1`. **Never leave a localhost URL on
+  the active line when committing.**
 - **`dart:io` in a web build.** `vtc_dio.dart` imports `dart:io` for `SocketException` detection;
   only the type-check branch is reachable, but be careful when extending it — `dart:io` is not
   web-safe in general.

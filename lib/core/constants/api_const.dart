@@ -1,6 +1,7 @@
 class ApiConst {
   // static String baseUrl = 'https://vtc-sahra.onrender.com';
-  static String baseUrl = 'http://localhost:3000';
+  // static String baseUrl = 'http://localhost:3000';
+  static String baseUrl = 'https://vtc-api.houssameddine.dev';
 
   // Auth
   static String login = '/api/v1/admin/auth/login';

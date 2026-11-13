@@ -78,8 +78,14 @@ reference implementation.
 - Netlify (`netlify.toml`) clones Flutter stable, runs `flutter build web`, publishes `build/web`.
   Pushes to the **`deploy`** branch auto-deploy.
 - **Hardcoded API base URL.** `ApiConst.baseUrl` in `core/constants/api_const.dart` is a mutable
-  static string (prod: `https://vtc-sahra.onrender.com`; localhost is a commented alternative).
-  There is no env / flavor / `--dart-define` system — switching environments means editing source.
-  **Never commit a localhost URL on the active line.**
+  static string, and the other environments are kept as commented-out lines above it. There is no
+  env / flavor / `--dart-define` system — switching environments means editing source. **Never
+  commit a localhost URL on the active line**: a push to `deploy` builds and publishes whatever is
+  committed.
+  - **Prod is the Azure API**, `https://vtc-api.houssameddine.dev` (see `../../infra/README.md`),
+    and that is the active line. `https://vtc-sahra.onrender.com` is the pre-Azure Render host,
+    kept commented out.
+  - Use the **bare host**, with no `/api/v1` suffix: every path in `ApiConst` already starts with
+    `/api/v1`, and `VtcDio` passes `baseUrl` straight to Dio, so a suffix would double it.
 - `vtc_dio.dart` imports `dart:io` (for `SocketException` detection) — not web-safe in general, so
   be careful extending it.

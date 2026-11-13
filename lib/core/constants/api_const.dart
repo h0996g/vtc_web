@@ -28,4 +28,17 @@ class ApiConst {
   static String documentsAdminByUser(String userId) =>
       '/api/v1/docs/admin/$userId';
   static String documentReview(String id) => '/api/v1/docs/admin/$id/review';
+
+  /// Resolves a backend-relative path (e.g. `uploads/documents/a.jpg`) to an
+  /// absolute URL against [baseUrl]. Absolute URLs pass through unchanged.
+  static String resolveUrl(String path) {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return path;
+    }
+    final base = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    final suffix = path.startsWith('/') ? path.substring(1) : path;
+    return '$base/$suffix';
+  }
 }

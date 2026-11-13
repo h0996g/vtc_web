@@ -1,3 +1,4 @@
+import '../../../../core/constants/api_const.dart';
 import '../../domain/entities/verification_entity.dart';
 import '../../domain/entities/verification_status.dart';
 
@@ -19,7 +20,7 @@ class VerificationModel extends VerificationEntity {
       id: json['id'] as String,
       userId: json['userId'] as String,
       documentType: DocumentType.fromApi(json['documentType'] as String?),
-      documentUrl: json['documentUrl'] as String,
+      documentUrl: ApiConst.resolveUrl(json['documentUrl'] as String),
       status: VerificationStatus.fromApi(json['status'] as String?),
       reviewedBy: json['reviewedBy'] as String?,
       reviewedAt: json['reviewedAt'] == null

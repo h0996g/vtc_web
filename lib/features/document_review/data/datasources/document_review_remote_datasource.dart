@@ -2,9 +2,10 @@ import '../../../../core/constants/api_const.dart';
 import '../../../../core/network/vtc_dio.dart';
 
 class DocumentReviewRemoteDataSource {
-  /// Returns all verification documents, optionally filtered by `status`
+  /// Returns the distinct users who have submitted verification documents,
+  /// optionally filtered to users having a document with `status`
   /// (raw API value, e.g. `'PENDING'`).
-  Future<List<dynamic>> getAll(String? statusApiValue) async {
+  Future<List<dynamic>> getUsers(String? statusApiValue) async {
     final response = await VtcDio.get(
       path: ApiConst.documentsAdmin,
       queryParameters:
@@ -13,7 +14,7 @@ class DocumentReviewRemoteDataSource {
     return response.data as List<dynamic>;
   }
 
-  /// Returns the verification documents for a specific user.
+  /// Returns the verification documents submitted by [userId].
   Future<List<dynamic>> getByUser(String userId) async {
     final response = await VtcDio.get(
       path: ApiConst.documentsAdminByUser(userId),

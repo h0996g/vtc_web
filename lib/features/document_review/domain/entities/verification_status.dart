@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 /// Status of a driver verification document.
 ///
 /// Mirrors the API enum `PENDING | UNDER_REVIEW | APPROVED | REJECTED | RESUBMIT`.
@@ -45,38 +43,6 @@ enum VerificationStatus {
     }
   }
 
-  /// Human-readable label for the UI (e.g. "Under Review").
-  String get label {
-    switch (this) {
-      case VerificationStatus.pending:
-        return 'Pending';
-      case VerificationStatus.underReview:
-        return 'Under Review';
-      case VerificationStatus.approved:
-        return 'Approved';
-      case VerificationStatus.rejected:
-        return 'Rejected';
-      case VerificationStatus.resubmit:
-        return 'Resubmit';
-    }
-  }
-
-  /// Color used for status badges / filter chips.
-  Color get color {
-    switch (this) {
-      case VerificationStatus.pending:
-        return const Color(0xFFFFC000); // amber — matches AppColors.secondary
-      case VerificationStatus.underReview:
-        return const Color(0xFF3B82F6); // blue
-      case VerificationStatus.approved:
-        return const Color(0xFF4CAF50); // green — AppColors.success
-      case VerificationStatus.rejected:
-        return const Color(0xFFE53E3E); // red — AppColors.error
-      case VerificationStatus.resubmit:
-        return const Color(0xFF8B5CF6); // violet
-    }
-  }
-
   /// Statuses an admin may set during review (`PENDING` is excluded by the API).
   static const List<VerificationStatus> reviewable = [
     VerificationStatus.underReview,
@@ -115,28 +81,6 @@ enum DocumentType {
         return 'DRIVER_LICENSE';
       case DocumentType.insurance:
         return 'INSURANCE';
-    }
-  }
-
-  String get label {
-    switch (this) {
-      case DocumentType.idCard:
-        return 'ID Card';
-      case DocumentType.driverLicense:
-        return 'Driver License';
-      case DocumentType.insurance:
-        return 'Insurance';
-    }
-  }
-
-  IconData get icon {
-    switch (this) {
-      case DocumentType.idCard:
-        return Icons.badge_outlined;
-      case DocumentType.driverLicense:
-        return Icons.drive_eta_outlined;
-      case DocumentType.insurance:
-        return Icons.shield_outlined;
     }
   }
 }

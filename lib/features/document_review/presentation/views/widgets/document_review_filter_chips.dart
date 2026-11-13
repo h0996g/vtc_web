@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
 import '../../../domain/entities/verification_status.dart';
+import '../../extensions/verification_ui_extensions.dart';
 
 /// Row of status filter chips for the document review list.
 ///

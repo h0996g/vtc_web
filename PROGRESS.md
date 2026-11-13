@@ -28,6 +28,7 @@ and documents exactly how to implement each remaining gap.
 | **Wallet** | `POST /wallet/credit` | `features/wallet/data/.../wallet_remote_datasource.dart`, `wallet_repository_impl.dart`, `wallet_operation_model.dart`, `domain/.../wallet_repository.dart`, `wallet_operation_entity.dart` | `wallet_cubit.dart` / `wallet_state.dart`, `views/wallet_management_page.dart` |
 | | `POST /wallet/debit` | *(same)* | *(same page)* |
 | **Gift Cards** | `GET /giftcards`, `POST /giftcards`, `GET /giftcards/{code}` | `features/gift_card/data/.../gift_card_remote_datasource.dart`, `gift_card_repository_impl.dart`, `gift_card_model.dart`, `domain/.../gift_card_repository.dart`, `gift_card_entity.dart` | `gift_card_cubit.dart` / `gift_card_state.dart`, `views/gift_card_list_page.dart`, `create_gift_card_page.dart` |
+| **Document Review** | `GET /docs/admin` (`?status=` → distinct users), `GET /docs/admin/{userId}`, `PUT /docs/admin/{id}/review` | `features/document_review/data/.../document_review_remote_datasource.dart`, `document_review_repository_impl.dart`, `verification_model.dart`, `verification_user_model.dart`, `domain/.../verification_entity.dart` (incl. `VerificationStatus` / `DocumentType` enums), `document_review_repository.dart` | `document_review_cubit.dart` / `document_review_state.dart` (distinct-users list + status filter chips), `user_documents_cubit.dart` / `user_documents_state.dart` (per-user screen: `views/document_review_list_page.dart`, `document_review_detail_page.dart` — one preview + 4 review actions per document) |
 
 ---
 
@@ -39,26 +40,7 @@ and documents exactly how to implement each remaining gap.
 > `app_router.dart`; (5) add nav entry to **both** `desktop/widgets/sidebar_nav_widget.dart` and
 > `mobile/widgets/drawer_nav_mobile_widget.dart`; (6) `flutter analyze`.
 
-### 1. Document review (driver verification) — highest priority
-
-Admin workflow to review driver documents (`ID_CARD` / `DRIVER_LICENSE` / `INSURANCE`).
-
-| Method | Path | Body | Response |
-| --- | --- | --- | --- |
-| `GET` | `/docs/admin` | query `?status=PENDING\|UNDER_REVIEW\|APPROVED\|REJECTED\|RESUBMIT` | `Verification[]` |
-| `GET` | `/docs/admin/{userId}` | — | `Verification[]` |
-| `PUT` | `/docs/admin/{id}/review` | `{ status: UNDER_REVIEW\|APPROVED\|REJECTED\|RESUBMIT }` | `Verification` |
-
-- **Schema `Verification`:** `id, userId, documentType, documentUrl, status, reviewedBy, reviewedAt`
-  + embedded `user { id, firstName, lastName, email }`. Status cannot be set back to `PENDING`.
-- **Suggested feature:** `features/document/` (or `features/verification/`).
-  - Entity: `VerificationEntity extends Equatable`; nested `VerificationUser` value object.
-  - Cubit states: `Initial / Loading / Loaded(List<VerificationEntity>) / Error(String)`; plus a
-    `review` action emitting `Reviewing / Reviewed / Error`.
-  - UI: a filterable list (status chips) + a review dialog with 4 actions; render `documentUrl` as a
-    link/preview.
-
-### 2. Top-Up vouchers (QR)
+### 1. Top-Up vouchers (QR)
 
 Admin generates QR top-up vouchers. Mirrors the gift-card feature closely.
 
@@ -75,7 +57,7 @@ Admin generates QR top-up vouchers. Mirrors the gift-card feature closely.
     `Image.memory` via base64 decode — bytes `Uint8List.fromList(base64Decode(split(',').last))`).
   - UI: list page + a "create" form (amount, optional code); show QR for each voucher.
 
-### 3. Commission config (platform rates)
+### 2. Commission config (platform rates)
 
 A single settings page to read/update the platform commission rates.
 
@@ -90,7 +72,7 @@ A single settings page to read/update the platform commission rates.
   - Small surface: one entity/model, one cubit, one page (form pre-filled by GET, PUT on save).
   - Display rates as percentages in the UI, convert to/from the `0..1` decimals on send/receive.
 
-### 4. Forgot / reset password
+### 3. Forgot / reset password
 
 Extend the existing `features/auth/` stack (not a new feature).
 
@@ -104,7 +86,7 @@ Extend the existing `features/auth/` stack (not a new feature).
 - Add a "Forgot password?" link on `login_page.dart` and a reset page (route receives the `token`,
   e.g. `/forgot-password`, `/reset-password`).
 
-### 5. Token refresh (enhancement, not a feature)
+### 4. Token refresh (enhancement, not a feature)
 
 `POST /admin/auth/refreshToken` (`{ refreshToken }` → `{ accessToken, refreshToken }`) is declared
 in `ApiConst.refreshToken` but **never called**. Currently `core/network/vtc_dio.dart` just clears

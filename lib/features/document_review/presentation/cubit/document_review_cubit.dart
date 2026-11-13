@@ -6,65 +6,38 @@ import '../../domain/entities/verification_status.dart';
 import '../../domain/repositories/document_review_repository.dart';
 import 'document_review_state.dart';
 
+/// Manages the document review list screen: the distinct users who have
+/// submitted verification documents, with an optional status filter.
+///
+/// Reviewing an individual document happens on the per-user screen, driven
+/// by [UserDocumentsCubit].
 class DocumentReviewCubit extends Cubit<DocumentReviewState> {
-  DocumentReviewCubit(this._repository)
-      : super(const DocumentReviewState.initial());
+  DocumentReviewCubit(this._repository) : super(const DocumentReviewInitial());
 
   final DocumentReviewRepository _repository;
 
-  /// Loads all documents, honoring the currently applied [DocumentReviewState.filter].
-  Future<void> loadDocuments() async {
-    emit(state.copyWith(phase: DocumentReviewPhase.loading));
+  /// Loads the distinct submitters, optionally filtered by [status].
+  Future<void> loadUsers({VerificationStatus? status}) async {
+    emit(DocumentReviewLoading(filter: status));
     try {
-      final docs = await _repository.getAll(status: state.filter);
-      emit(state.copyWith(
-        phase: DocumentReviewPhase.loaded,
-        documents: docs,
-        error: null,
-      ));
+      final users = await _repository.getUsers(status: status);
+      emit(DocumentReviewLoaded(users: users, filter: status));
     } catch (e) {
-      _emitError(_normalize(e));
+      final message = _normalize(e);
+      emit(DocumentReviewError(message, filter: status));
+      _showErrorToast(message);
     }
   }
 
-  /// Sets the status filter and reloads. Pass `null` to clear the filter.
-  Future<void> applyFilter(VerificationStatus? status) async {
-    emit(state.copyWith(filter: status));
-    await loadDocuments();
-  }
+  /// Applies a status filter and reloads. Pass `null` for "All".
+  Future<void> applyFilter(VerificationStatus? status) =>
+      loadUsers(status: status);
 
-  /// Reviews a document. [status] must be a reviewable value (not [pending]).
-  Future<void> reviewDocument(String id, VerificationStatus status) async {
-    if (status == VerificationStatus.pending) return;
-
-    emit(state.copyWith(phase: DocumentReviewPhase.reviewing));
-    try {
-      final updated = await _repository.review(id, status);
-      Fluttertoast.showToast(
-        msg: 'Document marked "${status.label}".',
-        backgroundColor: const Color(0xFF10B981),
+  void _showErrorToast(String message) => Fluttertoast.showToast(
+        msg: message,
+        backgroundColor: const Color(0xFFEF4444),
         textColor: Colors.white,
       );
-      emit(state.copyWith(
-        phase: DocumentReviewPhase.reviewed,
-        reviewed: updated,
-      ));
-      // Refresh the underlying list so it reflects the new status.
-      await loadDocuments();
-    } catch (e) {
-      _emitError(_normalize(e));
-    }
-  }
 
-  void _emitError(String message) {
-    emit(state.copyWith(phase: DocumentReviewPhase.error, error: message));
-    Fluttertoast.showToast(
-      msg: message,
-      backgroundColor: const Color(0xFFEF4444),
-      textColor: Colors.white,
-    );
-  }
-
-  String _normalize(Object e) =>
-      e.toString().replaceFirst('Exception: ', '');
+  String _normalize(Object e) => e.toString().replaceFirst('Exception: ', '');
 }

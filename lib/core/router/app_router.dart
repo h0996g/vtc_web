@@ -8,6 +8,7 @@ import '../../features/auth/presentation/cubit/driver_cubit.dart';
 import '../../features/auth/data/datasources/auth_remote_datasource.dart';
 import '../di/injection_container.dart';
 import '../../features/dashboard/presentation/views/dashboard_shell.dart';
+import '../../features/document_review/presentation/cubit/user_documents_cubit.dart';
 import '../../features/document_review/presentation/views/document_review_detail_page.dart';
 import '../../features/document_review/presentation/views/document_review_list_page.dart';
 import '../../features/gift_card/presentation/views/create_gift_card_page.dart';
@@ -73,10 +74,13 @@ class AppRouter {
                 const NoTransitionPage(child: DocumentReviewListPage()),
           ),
           GoRoute(
-            path: '${RouteNames.documentReview}/:id',
+            path: '${RouteNames.documentReview}/:userId',
             pageBuilder: (context, state) => NoTransitionPage(
-              child: DocumentReviewDetailPage(
-                id: state.pathParameters['id']!,
+              child: BlocProvider(
+                create: (_) => sl<UserDocumentsCubit>(),
+                child: DocumentReviewDetailPage(
+                  userId: state.pathParameters['userId']!,
+                ),
               ),
             ),
           ),

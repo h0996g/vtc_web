@@ -21,7 +21,7 @@ class _DocumentReviewListPageState extends State<DocumentReviewListPage> {
   @override
   void initState() {
     super.initState();
-    context.read<DocumentReviewCubit>().loadDocuments();
+    context.read<DocumentReviewCubit>().loadUsers();
   }
 
   @override
@@ -37,23 +37,12 @@ class _DocumentReviewListPageState extends State<DocumentReviewListPage> {
           const SizedBox(height: 24),
           BlocBuilder<DocumentReviewCubit, DocumentReviewState>(
             builder: (context, state) {
-              if (state.isLoading) {
-                return const ShimmerTableLoader();
-              }
-              if (state.isError) {
-                return _ErrorView(
-                  message: state.error ?? 'Something went wrong',
-                  onRetry: () =>
-                      context.read<DocumentReviewCubit>().loadDocuments(),
-                );
-              }
-              if (state.isLoaded || state.phase == DocumentReviewPhase.reviewing) {
-                if (state.documents.isEmpty) {
-                  return const _EmptyState();
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+              // The chips stay mounted across every state so an empty or
+              // failed filtered result never traps the admin without them.
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (state is! DocumentReviewInitial) ...[
                     DocumentReviewFilterChips(
                       selected: state.filter,
                       onSelected: (status) => context
@@ -61,11 +50,22 @@ class _DocumentReviewListPageState extends State<DocumentReviewListPage> {
                           .applyFilter(status),
                     ),
                     const SizedBox(height: 20),
-                    DocumentReviewTable(documents: state.documents),
                   ],
-                );
-              }
-              return const SizedBox.shrink();
+                  switch (state) {
+                    DocumentReviewLoading() => const ShimmerTableLoader(),
+                    DocumentReviewError(:final message) => _ErrorView(
+                        message: message,
+                        onRetry: () => context
+                            .read<DocumentReviewCubit>()
+                            .loadUsers(status: state.filter),
+                      ),
+                    DocumentReviewInitial() => const SizedBox.shrink(),
+                    DocumentReviewLoaded(:final users) => users.isEmpty
+                        ? _EmptyState(hasFilter: state.filter != null)
+                        : DocumentReviewTable(users: users),
+                  },
+                ],
+              );
             },
           ),
         ],
@@ -74,46 +74,49 @@ class _DocumentReviewListPageState extends State<DocumentReviewListPage> {
   }
 
   Widget _header() {
-    const title = Text(
-      'Document Review',
-      style: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: Colors.white,
-      ),
-    );
-    const subtitle = Text(
-      'Verify driver documents (ID card, license, insurance)',
-      style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
-    );
-
-    if (DeviceTypeQuery.isMobile(context)) {
-      return const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [title, SizedBox(height: 4), subtitle],
-      );
-    }
-    return Column(
+    return const Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [title, SizedBox(height: 4), subtitle],
+      children: [
+        Text(
+          'Document Review',
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        SizedBox(height: 4),
+        Text(
+          'Verify documents submitted by drivers (ID card, license, insurance)',
+          style: TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
+        ),
+      ],
     );
   }
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState();
+  const _EmptyState({required this.hasFilter});
+
+  final bool hasFilter;
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.fact_check_outlined, size: 64, color: Color(0xFFD1D5DB)),
-          SizedBox(height: 16),
+          const Icon(
+            Icons.fact_check_outlined,
+            size: 64,
+            color: Color(0xFFD1D5DB),
+          ),
+          const SizedBox(height: 16),
           Text(
-            'No documents to review',
-            style: TextStyle(fontSize: 16, color: Color(0xFF9CA3AF)),
+            hasFilter
+                ? 'No users match this filter'
+                : 'No users have submitted documents',
+            style: const TextStyle(fontSize: 16, color: Color(0xFF9CA3AF)),
           ),
         ],
       ),

@@ -3,28 +3,28 @@ import '../../domain/entities/verification_status.dart';
 import '../../domain/repositories/document_review_repository.dart';
 import '../datasources/document_review_remote_datasource.dart';
 import '../models/verification_model.dart';
+import '../models/verification_user_model.dart';
 
 class DocumentReviewRepositoryImpl implements DocumentReviewRepository {
   DocumentReviewRepositoryImpl(this._dataSource);
 
   final DocumentReviewRemoteDataSource _dataSource;
 
-  VerificationEntity _parse(Map<String, dynamic> json) =>
-      VerificationModel.fromJson(json);
-
   @override
-  Future<List<VerificationEntity>> getAll({VerificationStatus? status}) async {
-    final data = await _dataSource.getAll(status?.toApiValue);
+  Future<List<VerificationUser>> getUsers({
+    VerificationStatus? status,
+  }) async {
+    final data = await _dataSource.getUsers(status?.toApiValue);
     return data
-        .map((e) => _parse(e as Map<String, dynamic>))
+        .map((e) => VerificationUserModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   @override
-  Future<List<VerificationEntity>> getByUser(String userId) async {
+  Future<List<VerificationEntity>> getUserDocuments(String userId) async {
     final data = await _dataSource.getByUser(userId);
     return data
-        .map((e) => _parse(e as Map<String, dynamic>))
+        .map((e) => VerificationModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
@@ -34,6 +34,6 @@ class DocumentReviewRepositoryImpl implements DocumentReviewRepository {
     VerificationStatus status,
   ) async {
     final data = await _dataSource.review(id, status.toApiValue);
-    return _parse(data);
+    return VerificationModel.fromJson(data);
   }
 }

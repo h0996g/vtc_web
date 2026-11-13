@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/verification_status.dart';
+import '../../extensions/verification_ui_extensions.dart';
 
 /// Multi-status pill badge for a [VerificationStatus].
 ///

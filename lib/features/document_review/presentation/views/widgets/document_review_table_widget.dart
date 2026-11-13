@@ -1,24 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../../core/router/route_names.dart';
 import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/utils/responsive_widget.dart';
 import '../../../domain/entities/verification_entity.dart';
 import 'document_review_table_mobile_widget.dart';
-import 'document_type_chip.dart';
-import 'verification_status_badge.dart';
 
+/// Table of distinct users who have submitted verification documents.
+///
+/// The API list response carries no per-document data (type, status,
+/// reviewed-at) — those live on the per-user screen.
 class DocumentReviewTable extends StatelessWidget {
-  const DocumentReviewTable({super.key, required this.documents});
+  const DocumentReviewTable({super.key, required this.users});
 
-  final List<VerificationEntity> documents;
+  final List<VerificationUser> users;
 
   @override
   Widget build(BuildContext context) {
     return ResponsiveWidget(
-      mobile: DocumentReviewTableMobile(documents: documents),
+      mobile: DocumentReviewTableMobile(users: users),
       desktop: _desktopTable(context),
     );
   }
@@ -44,12 +45,9 @@ class DocumentReviewTable extends StatelessWidget {
           horizontalMargin: 20,
           columns: const [
             DataColumn(label: Text('DRIVER')),
-            DataColumn(label: Text('TYPE')),
-            DataColumn(label: Text('STATUS')),
-            DataColumn(label: Text('REVIEWED AT')),
             DataColumn(label: Text('ACTION')),
           ],
-          rows: documents.map((doc) {
+          rows: users.map((user) {
             return DataRow(
               cells: [
                 DataCell(
@@ -58,12 +56,12 @@ class DocumentReviewTable extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        doc.user.fullName,
+                        user.fullName,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        doc.user.email,
+                        user.email,
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -72,20 +70,10 @@ class DocumentReviewTable extends StatelessWidget {
                     ],
                   ),
                 ),
-                DataCell(DocumentTypeChip(type: doc.documentType)),
-                DataCell(VerificationStatusBadge(status: doc.status)),
-                DataCell(
-                  Text(
-                    doc.reviewedAt != null
-                        ? DateFormat('dd MMM yyyy, HH:mm')
-                            .format(doc.reviewedAt!.toLocal())
-                        : '—',
-                  ),
-                ),
                 DataCell(
                   TextButton.icon(
                     onPressed: () =>
-                        context.push(RouteNames.documentReviewDetail(doc.id)),
+                        context.push(RouteNames.documentReviewDetail(user.id)),
                     icon: const Icon(Icons.visibility_outlined, size: 18),
                     label: const Text('Review'),
                     style: TextButton.styleFrom(

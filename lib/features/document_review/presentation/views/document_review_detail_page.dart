@@ -9,15 +9,18 @@ import '../../../../core/utils/url_launcher_util.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../domain/entities/verification_entity.dart';
 import '../../domain/entities/verification_status.dart';
-import '../cubit/document_review_cubit.dart';
-import '../cubit/document_review_state.dart';
+import '../cubit/user_documents_cubit.dart';
+import '../cubit/user_documents_state.dart';
+import '../extensions/verification_ui_extensions.dart';
 import 'widgets/document_type_chip.dart';
 import 'widgets/verification_status_badge.dart';
 
+/// Shows all verification documents submitted by one driver, each with its
+/// own preview and review actions (`GET /docs/admin/{userId}`).
 class DocumentReviewDetailPage extends StatefulWidget {
-  const DocumentReviewDetailPage({super.key, required this.id});
+  const DocumentReviewDetailPage({super.key, required this.userId});
 
-  final String id;
+  final String userId;
 
   @override
   State<DocumentReviewDetailPage> createState() =>
@@ -28,62 +31,61 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
   @override
   void initState() {
     super.initState();
-    // Ensure we have data loaded. If the list is empty (e.g. deep-link), fetch it.
-    final cubit = context.read<DocumentReviewCubit>();
-    if (cubit.state.documents.isEmpty && !cubit.state.isLoading) {
-      cubit.loadDocuments();
-    }
+    context.read<UserDocumentsCubit>().loadDocuments(widget.userId);
   }
 
   @override
   Widget build(BuildContext context) {
     final isMobile = DeviceTypeQuery.isMobile(context);
 
-    return BlocListener<DocumentReviewCubit, DocumentReviewState>(
-      listenWhen: (prev, curr) =>
-          curr.phase == DocumentReviewPhase.reviewed &&
-          prev.phase != DocumentReviewPhase.reviewed,
-      listener: (context, state) => context.pop(),
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(isMobile ? 16 : 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _header(context),
-            const SizedBox(height: 24),
-            BlocBuilder<DocumentReviewCubit, DocumentReviewState>(
-              builder: (context, state) {
-                final doc = _findDoc(state);
-                if (doc == null) {
-                  if (state.isError) {
-                    return _ErrorView(message: state.error ?? 'Document not found');
-                  }
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(48),
-                      child: CircularProgressIndicator(color: AppColors.secondary),
-                    ),
-                  );
-                }
-                return _DetailBody(
-                  doc: doc,
-                  isReviewing: state.isReviewing,
-                );
-              },
-            ),
-          ],
-        ),
+    return SingleChildScrollView(
+      padding: EdgeInsets.all(isMobile ? 16 : 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _header(context),
+          const SizedBox(height: 24),
+          BlocBuilder<UserDocumentsCubit, UserDocumentsState>(
+            builder: (context, state) {
+              return switch (state) {
+                UserDocumentsInitial() || UserDocumentsLoading() =>
+                  const _LoadingView(),
+                UserDocumentsError(:final message) => _ErrorView(
+                    message: message,
+                    onRetry: () => context
+                        .read<UserDocumentsCubit>()
+                        .loadDocuments(widget.userId),
+                  ),
+                UserDocumentsLoaded(:final documents) =>
+                  _documentsBody(documents, isReviewing: false),
+                UserDocumentsReviewing(:final documents) =>
+                  _documentsBody(documents, isReviewing: true),
+              };
+            },
+          ),
+        ],
       ),
     );
   }
 
-  VerificationEntity? _findDoc(DocumentReviewState state) {
-    final reviewed = state.reviewed;
-    if (reviewed != null && reviewed.id == widget.id) return reviewed;
-    for (final doc in state.documents) {
-      if (doc.id == widget.id) return doc;
+  Widget _documentsBody(
+    List<VerificationEntity> documents, {
+    required bool isReviewing,
+  }) {
+    if (documents.isEmpty) {
+      return const _EmptyState();
     }
-    return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _DriverHeader(user: documents.first.user),
+        const SizedBox(height: 20),
+        for (final doc in documents) ...[
+          _DocumentCard(doc: doc, isReviewing: isReviewing),
+          const SizedBox(height: 20),
+        ],
+      ],
+    );
   }
 
   Widget _header(BuildContext context) {
@@ -99,7 +101,7 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
         ),
         const SizedBox(width: 16),
         const Text(
-          'Review Document',
+          'Review Documents',
           style: TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -111,8 +113,92 @@ class _DocumentReviewDetailPageState extends State<DocumentReviewDetailPage> {
   }
 }
 
-class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.doc, required this.isReviewing});
+class _LoadingView extends StatelessWidget {
+  const _LoadingView();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Padding(
+        padding: EdgeInsets.all(48),
+        child: CircularProgressIndicator(color: AppColors.secondary),
+      ),
+    );
+  }
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.fact_check_outlined, size: 64, color: Color(0xFFD1D5DB)),
+          SizedBox(height: 16),
+          Text(
+            'This user has no verification documents',
+            style: TextStyle(fontSize: 16, color: Color(0xFF9CA3AF)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DriverHeader extends StatelessWidget {
+  const _DriverHeader({required this.user});
+
+  final VerificationUser user;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.cardBackground,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.accent),
+      ),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          const CircleAvatar(
+            radius: 22,
+            backgroundColor: AppColors.accent,
+            child: Icon(Icons.person, color: AppColors.secondary),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                user.fullName,
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                user.email,
+                style:
+                    const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DocumentCard extends StatelessWidget {
+  const _DocumentCard({required this.doc, required this.isReviewing});
 
   final VerificationEntity doc;
   final bool isReviewing;
@@ -122,7 +208,6 @@ class _DetailBody extends StatelessWidget {
     final isMobile = DeviceTypeQuery.isMobile(context);
 
     return Container(
-      constraints: const BoxConstraints(maxWidth: 720),
       padding: EdgeInsets.all(isMobile ? 16 : 24),
       decoration: BoxDecoration(
         color: AppColors.cardBackground,
@@ -132,61 +217,21 @@ class _DetailBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _DriverHeader(doc: doc),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              DocumentTypeChip(type: doc.documentType),
+              VerificationStatusBadge(status: doc.status),
+            ],
+          ),
           const SizedBox(height: 20),
           _DocumentPreview(url: doc.documentUrl),
           const SizedBox(height: 20),
           _ReviewMeta(doc: doc),
           const SizedBox(height: 24),
-          _ActionRow(
-            doc: doc,
-            isReviewing: isReviewing,
-          ),
+          _ActionRow(doc: doc, isReviewing: isReviewing),
         ],
       ),
-    );
-  }
-}
-
-class _DriverHeader extends StatelessWidget {
-  const _DriverHeader({required this.doc});
-
-  final VerificationEntity doc;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const CircleAvatar(
-          radius: 22,
-          backgroundColor: AppColors.accent,
-          child: Icon(Icons.person, color: AppColors.secondary),
-        ),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              doc.user.fullName,
-              style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              doc.user.email,
-              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-            ),
-          ],
-        ),
-        const SizedBox(width: 8),
-        DocumentTypeChip(type: doc.documentType),
-        VerificationStatusBadge(status: doc.status),
-      ],
     );
   }
 }
@@ -299,20 +344,55 @@ class _MetaItem extends StatelessWidget {
   }
 }
 
+/// One entry per reviewable status, in display order.
+typedef _ReviewActionSpec = ({
+  VerificationStatus status,
+  String label,
+  IconData icon,
+  bool filled,
+});
+
 class _ActionRow extends StatelessWidget {
   const _ActionRow({required this.doc, required this.isReviewing});
 
   final VerificationEntity doc;
   final bool isReviewing;
 
+  static const List<_ReviewActionSpec> _actions = [
+    (
+      status: VerificationStatus.underReview,
+      label: 'Mark Under Review',
+      icon: Icons.visibility_outlined,
+      filled: false,
+    ),
+    (
+      status: VerificationStatus.approved,
+      label: 'Approve',
+      icon: Icons.check_circle_outline,
+      filled: true,
+    ),
+    (
+      status: VerificationStatus.rejected,
+      label: 'Reject',
+      icon: Icons.cancel_outlined,
+      filled: false,
+    ),
+    (
+      status: VerificationStatus.resubmit,
+      label: 'Request Resubmit',
+      icon: Icons.refresh,
+      filled: false,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        const Text(
           'Set status',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
             color: AppColors.textSecondary,
@@ -323,42 +403,16 @@ class _ActionRow extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: [
-            _ReviewAction(
-              label: 'Mark Under Review',
-              icon: Icons.visibility_outlined,
-              color: const Color(0xFF3B82F6),
-              filled: false,
-              status: VerificationStatus.underReview,
-              doc: doc,
-              isReviewing: isReviewing,
-            ),
-            _ReviewAction(
-              label: 'Approve',
-              icon: Icons.check_circle_outline,
-              color: AppColors.success,
-              filled: true,
-              status: VerificationStatus.approved,
-              doc: doc,
-              isReviewing: isReviewing,
-            ),
-            _ReviewAction(
-              label: 'Reject',
-              icon: Icons.cancel_outlined,
-              color: AppColors.error,
-              filled: false,
-              status: VerificationStatus.rejected,
-              doc: doc,
-              isReviewing: isReviewing,
-            ),
-            _ReviewAction(
-              label: 'Request Resubmit',
-              icon: Icons.refresh,
-              color: const Color(0xFF8B5CF6),
-              filled: false,
-              status: VerificationStatus.resubmit,
-              doc: doc,
-              isReviewing: isReviewing,
-            ),
+            for (final action in _actions)
+              _ReviewAction(
+                label: action.label,
+                icon: action.icon,
+                color: action.status.color,
+                filled: action.filled,
+                status: action.status,
+                doc: doc,
+                isReviewing: isReviewing,
+              ),
           ],
         ),
         if (isReviewing)
@@ -420,41 +474,40 @@ class _ReviewAction extends StatelessWidget {
     );
     final padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12);
 
-    return SizedBox(
-      child: filled
-          ? ElevatedButton(
-              onPressed: disabled ? null : () => _submit(context),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: color,
-                disabledBackgroundColor: color.withValues(alpha: 0.4),
-                foregroundColor: Colors.white,
-                shape: shape,
-                padding: padding,
-              ),
-              child: child,
-            )
-          : OutlinedButton(
-              onPressed: disabled ? null : () => _submit(context),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: color,
-                side: BorderSide(color: color.withValues(alpha: 0.6)),
-                shape: shape,
-                padding: padding,
-              ),
-              child: child,
+    return filled
+        ? ElevatedButton(
+            onPressed: disabled ? null : () => _submit(context),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: color,
+              disabledBackgroundColor: color.withValues(alpha: 0.4),
+              foregroundColor: Colors.white,
+              shape: shape,
+              padding: padding,
             ),
-    );
+            child: child,
+          )
+        : OutlinedButton(
+            onPressed: disabled ? null : () => _submit(context),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: color,
+              side: BorderSide(color: color.withValues(alpha: 0.6)),
+              shape: shape,
+              padding: padding,
+            ),
+            child: child,
+          );
   }
 
   void _submit(BuildContext context) {
-    context.read<DocumentReviewCubit>().reviewDocument(doc.id, status);
+    context.read<UserDocumentsCubit>().reviewDocument(doc.id, status);
   }
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message});
+  const _ErrorView({required this.message, required this.onRetry});
 
   final String message;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -467,8 +520,8 @@ class _ErrorView extends StatelessWidget {
           Text(message, style: const TextStyle(color: AppColors.error)),
           const SizedBox(height: 16),
           AppButton(
-            label: 'Back',
-            onPressed: () => context.pop(),
+            label: 'Retry',
+            onPressed: onRetry,
             isOutlined: true,
           ),
         ],

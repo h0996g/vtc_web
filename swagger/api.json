@@ -67,6 +67,10 @@
             "type": "number",
             "description": "e.g. 0.05 for 5%"
           },
+          "clientCancellationPercent": {
+            "type": "number",
+            "description": "charged to client/vendor on cancellation, e.g. 0.02 for 2%"
+          },
           "transferCommissionPercent": {
             "type": "number",
             "description": "platform cut on driver→client transfers, e.g. 0.05 for 5%"
@@ -255,11 +259,51 @@
           "breakdown": {
             "type": "object",
             "properties": {
-              "baseFare": { "type": "integer" },
-              "distanceFare": { "type": "integer" },
-              "total": { "type": "integer" }
+              "baseFare": {
+                "type": "integer",
+                "description": "Flat base fare in centimes"
+              },
+              "distanceCharge": {
+                "type": "integer",
+                "description": "distanceKm * per-km rate, in centimes"
+              },
+              "timeCharge": {
+                "type": "integer",
+                "description": "durationMin * per-minute rate, in centimes"
+              },
+              "typeMultiplier": {
+                "type": "number",
+                "description": "e.g. 1.2 for SEAT_RESERVE, 0.8 for DELIVERY"
+              },
+              "surgeMultiplier": {
+                "type": "number",
+                "description": "Reserved for future dynamic pricing, currently always 1.0"
+              },
+              "totalPrice": {
+                "type": "integer",
+                "description": "Final price in centimes, matches estimatedPrice"
+              },
+              "currency": { "type": "string", "example": "DA" }
             }
           }
+        }
+      },
+      "Notification": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "userId": { "type": "string" },
+          "message": { "type": "string" },
+          "isRead": { "type": "boolean" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "ActivityItem": {
+        "type": "object",
+        "description": "A Transaction or Ride, tagged via `kind` and a normalized occurredAt timestamp",
+        "properties": {
+          "kind": { "type": "string", "enum": ["transaction", "ride"] },
+          "occurredAt": { "type": "string", "format": "date-time" }
         }
       }
     }
@@ -279,7 +323,9 @@
     { "name": "Documents — Driver" },
     { "name": "Documents — Admin" },
     { "name": "Vendor — Auth" },
-    { "name": "Vendor — Profile" }
+    { "name": "Vendor — Profile" },
+    { "name": "Notifications" },
+    { "name": "Activity" }
   ],
   "paths": {
     "/passenger/auth/register": {
@@ -1578,6 +1624,12 @@
                     "minimum": 0,
                     "maximum": 1,
                     "description": "e.g. 0.05 for 5%"
+                  },
+                  "clientCancellationPercent": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "charged to client/vendor on cancellation, e.g. 0.02 for 2%"
                   },
                   "transferCommissionPercent": {
                     "type": "number",
@@ -3095,7 +3147,8 @@
     "/docs/admin": {
       "get": {
         "tags": ["Documents — Admin"],
-        "summary": "List all verification documents (admin only)",
+        "summary": "List distinct users who have submitted verification documents (admin only)",
+        "description": "Returns one entry per user (not per document) — use GET /docs/admin/{userId} to see that user's individual documents.",
         "security": [{ "bearerAuth": [] }],
         "parameters": [
           {
@@ -3112,17 +3165,25 @@
                 "RESUBMIT"
               ]
             },
-            "description": "Filter by status"
+            "description": "Only include users who have a document in this status"
           }
         ],
         "responses": {
           "200": {
-            "description": "All verification records",
+            "description": "Distinct users with at least one matching verification document",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/Verification" }
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "firstName": { "type": "string", "nullable": true },
+                      "lastName": { "type": "string", "nullable": true },
+                      "email": { "type": "string" }
+                    }
+                  }
                 }
               }
             }
@@ -3553,6 +3614,176 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "List the caller's notifications",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "unread",
+            "required": false,
+            "schema": { "type": "boolean" },
+            "description": "Set true to return only unread notifications"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/Notification" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/unread-count": {
+      "get": {
+        "tags": ["Notifications"],
+        "summary": "Count the caller's unread notifications",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Unread count",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "count": { "type": "integer" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/{id}/read": {
+      "put": {
+        "tags": ["Notifications"],
+        "summary": "Mark a single notification as read",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification marked as read",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Notification" }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/read-all": {
+      "put": {
+        "tags": ["Notifications"],
+        "summary": "Mark all of the caller's notifications as read",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Count updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "updated": { "type": "integer" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notifications/device-token": {
+      "put": {
+        "tags": ["Notifications"],
+        "summary": "Register (or overwrite) the caller's FCM device token, for push notifications",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["token"],
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "description": "Firebase Cloud Messaging device token"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "fcmToken": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing token",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activity": {
+      "get": {
+        "tags": ["Activity"],
+        "summary": "Unified feed of the caller's wallet transactions and rides, newest first",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Activity feed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ActivityItem" }
+                }
               }
             }
           }

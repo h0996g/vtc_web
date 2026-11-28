@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../../core/router/route_names.dart';
-import '../../../../../core/theme/app_colors.dart';
+import '../../../../../../core/router/route_names.dart';
+import '../../../../../../core/theme/app_colors.dart';
 
 class SidebarNav extends StatelessWidget {
   const SidebarNav({super.key, required this.currentLocation});
@@ -72,6 +72,12 @@ class SidebarNav extends StatelessWidget {
             route: RouteNames.createDriver,
             isActive: currentLocation == RouteNames.createDriver,
           ),
+          _NavItem(
+            icon: Icons.fact_check_outlined,
+            label: 'Document Review',
+            route: RouteNames.documentReview,
+            isActive: currentLocation.startsWith('/dashboard/document-review'),
+          ),
 
           const Spacer(),
 
@@ -81,6 +87,12 @@ class SidebarNav extends StatelessWidget {
             label: 'My Profile',
             route: RouteNames.profile,
             isActive: currentLocation == RouteNames.profile,
+          ),
+          _NavItem(
+            icon: Icons.lock_outline,
+            label: 'Change Password',
+            route: RouteNames.changePassword,
+            isActive: currentLocation == RouteNames.changePassword,
           ),
           const SizedBox(height: 8),
 

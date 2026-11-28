@@ -53,6 +53,21 @@ class AuthRemoteDataSource {
     return response.data as Map<String, dynamic>;
   }
 
+  Future<void> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    await VtcDio.post(
+      path: ApiConst.changePassword,
+      data: {
+        'oldPassword': oldPassword,
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> registerAdmin({
     required String email,
     required String password,

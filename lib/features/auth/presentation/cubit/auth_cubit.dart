@@ -36,7 +36,9 @@ class AuthCubit extends Cubit<AuthState> {
       );
       emit(AuthAuthenticated(admin));
       Fluttertoast.showToast(
-        msg: 'Welcome back, ${admin.firstName}!',
+        msg: admin.firstName.isEmpty
+            ? 'Welcome back!'
+            : 'Welcome back, ${admin.firstName}!',
         backgroundColor: const Color(0xFF10B981),
         textColor: Colors.white,
       );

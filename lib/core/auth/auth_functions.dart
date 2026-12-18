@@ -38,7 +38,7 @@ class AuthFunctions {
     await SecureStorageService.saveAdminInfo(
       id: admin.id,
       email: admin.email,
-      name: admin.fullName,
+      name: admin.fullName.isEmpty ? admin.email : admin.fullName,
     );
 
     return admin;
@@ -66,7 +66,7 @@ class AuthFunctions {
       await SecureStorageService.saveAdminInfo(
         id: admin.id,
         email: admin.email,
-        name: admin.fullName,
+        name: admin.fullName.isEmpty ? admin.email : admin.fullName,
       );
       return admin;
     } catch (_) {

@@ -19,8 +19,10 @@ class AdminModel extends AdminEntity {
   factory AdminModel.fromJson(Map<String, dynamic> json) => AdminModel(
         id: json['id'] as String,
         email: json['email'] as String,
-        firstName: json['firstName'] as String,
-        lastName: json['lastName'] as String,
+        // Names are nullable in the API: an admin created from the CLI
+        // (`create-admin` without --first/--last) has none.
+        firstName: json['firstName'] as String? ?? '',
+        lastName: json['lastName'] as String? ?? '',
         role: json['role'] as String,
         phoneNumber: json['phoneNumber'] as String?,
         photo: json['photo'] as String?,
